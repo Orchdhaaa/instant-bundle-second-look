@@ -36,7 +36,7 @@ const BUY_SLIPPAGE_BPS = 1000;
 const SELL_SLIPPAGE_BPS = 9000;
 
 // Exit rules for A/B. C (filler) exits tighter and sooner.
-const EXIT = { sl: 0.06, arm: 0.06, trail: 0.05, tp: 0.22, hold: 2500 };
+const EXIT = { sl: 0.05, arm: 0.06, trail: 0.055, tp: 0.22, hold: 2500 };
 const EXIT_C = { sl: 0.08, arm: 0.08, trail: 0.05, tp: 0.3, hold: 3500 };
 const INACTIVE_SLOTS = 1500;
 const EQUITY_STOP = 8.8 * SOL;
@@ -131,6 +131,14 @@ await runBot({
         if (e.is_buy) m.buyVol += amt;
         else m.sellVol += amt;
         touched.add(e.mint);
+      }
+    }
+
+    // Bound memory on long windows: entry only ever looks at mints created
+    // within the last few slots, so stale flow records can go.
+    if (batch.seq % 500 === 499) {
+      for (const [mint, m] of mints) {
+        if (!held.has(mint) && (m.createdSlot === null || m.createdSlot < slot - 100)) mints.delete(mint);
       }
     }
 
